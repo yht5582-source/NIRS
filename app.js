@@ -57,14 +57,14 @@ function paperRenderLines(node,text,kind){
   });
   const keyClass=x=>isDecision.test(x)?'paper-decision':isWarning.test(x)?'paper-warning':isKey[kind].test(x)?'paper-key':'paper-line';
   for(const [content,i] of plain){
-    if(i===0&&content.trim())line(content,'paper-title');
+    if(i===0&&content.trim())line(content+(lines.some(x=>/虛構教學病例|【示範個案，非真實病人】/.test(x))?'｜示範資料':''),'paper-title');
     else if(content==='')fragment.append(document.createTextNode('\n'));
     else if(headings[kind].test(content.trim()))line(content,'paper-section-title');
     else if(i<=2&&(/^(?:日期[：:]|\d{4})/.test(content)||/台北時間/.test(content)))line(content,'paper-meta');
     else line(content,keyClass(content));
-    if(i===2)for(const k of keys)line(k,keyClass(k));
+    if(i===0)for(const k of keys)line(k,keyClass(k));
   }
-  if(lines.length<=2)for(const k of keys)line(k,keyClass(k));
+  if(!plain.some(([,i])=>i===0))for(const k of keys)line(k,keyClass(k));
   node.replaceChildren(fragment);
 }
 let summary='';function render(){const d=data(),r=Resp.evaluate(d.f_status==='worse'?{...d,danger:'yes'}:d);$('result').className='result '+r.tone;const status=r.code==='pending'?'等待完整評估':'依目前輸入產生';$('result').innerHTML='<div class="kicker">DECISION SUPPORT · '+status+'</div><h2>'+r.title+'</h2><div class="metrics"><div class="metric">參考目標 SpO₂<b>'+r.target.join('–')+'%</b></div><div class="metric">P/F 比值<b>'+(r.pf==null?'—':r.pf.toFixed(0))+'</b>'+(d.fio2==null&&r.fio2===21&&r.pf!=null?'<small>室內空氣 FiO₂ 21%</small>':'')+'</div></div>'+(r.rox==null?'':'<p>目前 ROX：<b>'+r.rox.toFixed(2)+'</b>（門檻請於複評頁依時間判讀）</p>')+'<ul>'+[...r.errors,...r.notes].map(n=>'<li>'+n+'</li>').join('')+'</ul>'+(r.missing.length?'<p class="small">待補：'+r.missing.map(k=>labels[k]).join('、')+'</p>':'')+'<p class="small">目標採 BTS；應依血氣與個別醫囑調整。尚未完成風險評估時僅供參考。</p>';const f=follow(d);$('followResult').textContent=f;$('followResult').style.whiteSpace='pre-line';let lines=['非侵襲性呼吸支持評估摘要',new Date().toLocaleString('zh-TW'),$('case').value?'虛構教學病例':'臨床輸入（未含個資）'];for(const e of $('form').querySelectorAll('input,select'))if(e.value!==''&&e.id!=='danger')lines.push(labels[e.id]+': '+(e.tagName==='SELECT'?e.selectedOptions[0].textContent:e.value));dangerItems.forEach((x,i)=>lines.push('急救篩檢 '+x+'：'+($('triage'+i).value==='yes'?'有':$('triage'+i).value==='no'?'已評估無':'未確認')));lines.push('\n評估：'+r.title,'參考目標 SpO₂：'+r.target.join('–')+'%',...r.errors,...r.notes,r.missing.length?'待補：'+r.missing.map(k=>labels[k]).join('、'):'',r.pf==null?'':'P/F：'+r.pf.toFixed(0)+(d.fio2==null&&r.fio2===21?'（室內空氣 FiO₂ 21%）':''),'\n治療後複評：\n'+f,'\n本工具未經前瞻性臨床驗證；請結合床邊判斷。');summary=lines.filter(x=>x!=='').join('\n');paperRenderLines($('printSummary'),summary,'nirs');}
