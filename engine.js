@@ -5,10 +5,17 @@ function evaluate(d){
  const notes=[],missing=[],errors=[];for(const [k,[a,b]] of Object.entries(ranges))if(d[k]!=null&&(!Number.isFinite(d[k])||d[k]<a||d[k]>b))errors.push(`${names[k]} 須介於 ${a}–${b}`);
  const co2Normal=d.co2!=null&&d.co2<=45,target=d.co2>45||(d.risk==='yes'&&!co2Normal)?[88,92]:[94,98];const r={code:'pending',title:'完成評估後顯示建議',tone:'neutral',notes,missing,errors,target,pf:null,rox:null};
  
- const fio2=d.fio2!=null?d.fio2:(d.device==='air'?21:null);r.fio2=fio2;
- if(!errors.length&&fio2&&(d.precise==='yes'||(d.device==='air'&&d.precise!=='no'))){if(d.o2)r.pf=d.o2/(fio2/100);if(d.device==='hfnc'&&d.spo2&&d.rr)r.rox=d.spo2/(fio2/100)/d.rr;}
+ const rangeInvalid=errors.length>0;
+ const airConflict=d.device==='air'&&d.fio2!=null&&d.fio2!==21;
+ if(airConflict)errors.push('室內空氣的 FiO₂ 只能留白或填 21%；若抽血時有給氧，請依抽血當時的供氧條件核對，不可直接換算。');
+ const fio2=d.device&&!airConflict?(d.fio2??(d.device==='air'?21:null)):null;r.fio2=fio2;
  if(d.danger==='yes'||(d.sbp!=null&&d.sbp>=ranges.sbp[0]&&d.sbp<90)){r.code='urgent';r.title='立即啟動急救與氣道評估';r.tone='red';notes.push('有氣道／呼吸／循環警訊或收縮壓 <90 mmHg。暫停常規推薦，立即由急重症團隊評估插管，不等待 ROX 或補齊血氣。','若已確認 DNI，依意願與治療上限處理；DNR 不等於 DNI。');return r;}
- if(errors.length){r.title='請修正數值或單位';return r;}
+ if(rangeInvalid){r.title='請修正數值或單位';return r;}
+ const reliable=fio2!=null&&(d.precise==='yes'||(d.device==='air'&&d.precise!=='no'));
+ if(reliable&&d.o2!=null&&d.abgMatch==='yes')r.pf=d.o2/(fio2/100);
+ if(reliable&&d.device==='hfnc'&&d.spo2&&d.rr)r.rox=d.spo2/(fio2/100)/d.rr;
+ if(d.o2!=null&&!airConflict&&d.abgMatch!=='yes')notes.push('未計算 P/F：請確認 PaO₂ 與抽血當時的供氧設備及 FiO₂ 相符。');
+ else if(d.o2!=null&&!airConflict&&!reliable)notes.push('未計算 P/F：FiO₂ 未提供或不可靠。');
  for(const k of ['age','spo2','rr','sbp','danger','risk','cause','work','device','contra','monitor','goal'])if(d[k]==null||d[k]===''||d[k]==='unknown')missing.push(k);
  if(missing.length){r.title='資料不足，暫不選定模式';notes.push('請完成必要臨床評估；未知不視為正常。補資料期間仍須處理低血氧。');return r;}
  if(d.risk==='yes'&&co2Normal)notes.push('有高碳酸風險但 PaCO₂ 未升高：目標調回 94–98%，30–60 分鐘複查血氣。除非曾因高碳酸衰竭用過 NIV 或插管，或平日 SpO₂ 就低於 94%，這些病人維持 88–92%。[4]');

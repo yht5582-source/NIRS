@@ -69,9 +69,9 @@ t('DNI note', ev({ cause: 'pneumonia', goal: 'dni', ph: 7.45, co2: 33 }).notes.s
 
 // P/F, ROX, FiO2 units
 const close = (a, b) => Math.abs(a - b) < 0.01;
-t('P/F with known FiO2', close(ev({ cause: 'pneumonia', fio2: 40, precise: 'yes', o2: 80 }).pf, 200));
-t('no P/F when FiO2 unreliable', ev({ cause: 'pneumonia', fio2: 40, precise: 'no', o2: 80 }).pf === null);
-t('room air auto FiO2 21', close(ev({ cause: 'simple', device: 'air', precise: '', o2: 63 }).pf, 300));
+t('P/F with known FiO2', close(ev({ cause: 'pneumonia', fio2: 40, precise: 'yes', abgMatch: 'yes', o2: 80 }).pf, 200));
+t('no P/F when FiO2 unreliable', ev({ cause: 'pneumonia', fio2: 40, precise: 'no', abgMatch: 'yes', o2: 80 }).pf === null);
+t('room air auto FiO2 21', close(ev({ cause: 'simple', device: 'air', precise: '', abgMatch: 'yes', o2: 63 }).pf, 300));
 t('ROX on HFNC', close(ev({ cause: 'pneumonia', device: 'hfnc', fio2: 60, precise: 'yes', spo2: 93, rr: 32 }).rox, 4.84375));
 t('no ROX off HFNC', ev({ cause: 'pneumonia', fio2: 60, precise: 'yes' }).rox === null);
 t('ROX 2h high risk', R.roxRisk(2.5, 2).startsWith('高失敗'));
@@ -79,6 +79,26 @@ t('ROX 6h threshold 3.47', R.roxRisk(3.4, 6).startsWith('高失敗') && R.roxRis
 t('ROX 12h threshold 3.85', R.roxRisk(3.8, 12).startsWith('高失敗'));
 t('ROX ≥4.88 lower risk', R.roxRisk(4.88, 2).startsWith('較低'));
 t('ROX no threshold at 1 h', R.roxRisk(3, 1).startsWith('無對應'));
+
+const oxygenationChecks = ((Resp)=>{
+const {evaluate}=Resp; 
+const base={age:58,cause:'pneumonia',risk:'no',contra:'no',monitor:'yes',goal:'full',work:'moderate',danger:'no',device:'hfnc',precise:'yes',fio2:40,o2:84,spo2:92,rr:32,sbp:120};
+const cases=[
+['conflict even when confirmed',{device:'air',abgMatch:'yes'},null,null,true],
+['air blank but unconfirmed',{device:'air',fio2:null,abgMatch:''},null,null,false],
+['air explicit unknown',{device:'air',fio2:null,abgMatch:'no'},null,null,false],
+['air verified',{device:'air',fio2:null,precise:'',abgMatch:'yes'},400,null,false],
+['air explicit 21',{device:'air',fio2:21,abgMatch:'yes'},400,null,false],
+['air unreliable',{device:'air',fio2:21,precise:'no',abgMatch:'yes'},null,null,false],
+['hfnc verified',{abgMatch:'yes'},210,7.1875,false],
+['hfnc abg mismatch',{abgMatch:'no'},null,7.1875,false],
+['hfnc non-reliable',{abgMatch:'yes',precise:'no'},null,null,false],
+['no device',{device:'',abgMatch:'yes'},null,null,false],
+['urgent conflict',{device:'air',danger:'yes',abgMatch:'yes'},null,null,true,'urgent']
+];return cases.map(([name,values,pf,rox,err,code])=>{const r=evaluate({...base,...values});return {name,pass:r.pf===pf&&r.rox===rox&&Boolean(r.errors.length)===err&&(!code||r.code===code),pf:r.pf,rox:r.rox,errors:r.errors,code:r.code};});
+})(R);
+for (const check of oxygenationChecks) t(check.name, check.pass);
+t('room-air conflict does not suppress severe hypoxemia flags', ev({ cause: 'simple', device: 'air', fio2: 40, precise: 'yes', abgMatch: 'yes', o2: 84, spo2: 82, ph: 7.45, co2: 33 }).notes.some(n => n.includes('SpO₂ <85%')));
 
 // teaching content: cases, quiz, map
 const T = require('./teach-content.js');

@@ -41,7 +41,7 @@ const CASES=[
 
 {id:'pneumoniaRox',title:'肺炎：HFNC 6 小時 ROX 下滑',tag:'血氧撐住不代表成功',
  story:'61 歲女性，肺炎合併低血氧性呼吸衰竭，無 CO₂ 滯留，已接受 HFNC 6 小時。護理師回報 FiO₂ 一路上調，SpO₂ 仍在 90% 左右。',
- data:{...base,cause:'pneumonia',age:61,device:'hfnc',precise:'yes',fio2:60,spo2:92,rr:32,sbp:118,ph:7.44,co2:34,hco3:23,o2:62,f_mode:'hfnc',f_time:'6',f_status:'same',f_precise:'yes',f_fio2:70,f_spo2:90,f_rr:38},
+ data:{...base,cause:'pneumonia',age:61,device:'hfnc',precise:'yes',fio2:60,abgMatch:'yes',spo2:92,rr:32,sbp:118,ph:7.44,co2:34,hco3:23,o2:62,f_mode:'hfnc',f_time:'6',f_status:'same',f_precise:'yes',f_fio2:70,f_spo2:90,f_rr:38},
  expect:{code:'review',target:[94,98],pf:103,rox0:4.79,rox:3.38,roxRisk:'高失敗',followHas:['目前 ROX = 3.38','高失敗風險']},
  steps:[
   ['HFNC 是合理起點','ATS 2026：新發低血氧性呼吸衰竭，HFNC 相較一般氧療為強烈建議（中等確定性）。'],
@@ -99,7 +99,7 @@ const QUIZ=[
 {lv:'基礎',q:'COPD 惡化經標準治療後，ERS/ATS 提醒考慮雙水平 NIV 的條件是？',o:['pH ≤7.25、PaCO₂ >60、RR >30','pH ≤7.35，不看 PaCO₂ 與 RR','pH ≤7.30、PaCO₂ >45、RR >30','pH ≤7.35、PaCO₂ >45、RR >20–24'],a:3,x:'實施考量明列 pH ≤7.35、PaCO₂ >45 mmHg、呼吸頻率 >20–24 次／分。',r:['ERSATS']},
 {lv:'基礎',q:'pH 7.22、PaCO₂ 25 mmHg、HCO₃⁻ 10 mmol/L、室內空氣 SpO₂ 97%、RR 30。如何判讀？',o:['高碳酸性衰竭，上雙水平 NIV','代謝性酸中毒，找病因治療','低血氧性衰竭，上 HFNC','混合型酸中毒，先上 CPAP'],a:1,x:'PaCO₂ 低，呼吸急促是代償。低 pH 不等於 NIV 適應症，工具也不會因此推薦 NIV。',r:['ERSATS'],check:{data:{...base,age:60,cause:'other',ph:7.22,co2:25,hco3:10,spo2:97,rr:30,sbp:130,device:'air',fio2:21,precise:'yes'},code:'special'}},
 {lv:'基礎',q:'HFNC 中 SpO₂ 93%、FiO₂ 60%、RR 32 次／分。ROX 是多少？',o:['1.74','2.91','4.84','6.20'],a:2,x:'ROX =（SpO₂ ÷ FiO₂ 小數）÷ RR =（93 ÷ 0.60）÷ 32 = 4.84。',r:['ROCA'],check:{data:{...base,age:58,cause:'pneumonia',device:'hfnc',fio2:60,precise:'yes',spo2:93,rr:32,sbp:120,ph:7.45,co2:33},rox:4.84}},
-{lv:'基礎',q:'PaO₂ 80 mmHg、可靠 FiO₂ 40%。P/F 比值是？',o:['200','320','32','2'],a:0,x:'P/F = PaO₂ ÷ FiO₂ 小數 = 80 ÷ 0.40 = 200。工具的 FiO₂ 欄位輸入百分比（40），不是 0.40。',r:['ERSATS'],check:{data:{...base,age:60,cause:'pneumonia',fio2:40,precise:'yes',o2:80,spo2:92,rr:28,sbp:120,ph:7.45,co2:33},pf:200}},
+{lv:'基礎',q:'同次抽血 PaO₂ 80 mmHg、可靠 FiO₂ 40%。P/F 比值是？',o:['200','320','32','2'],a:0,x:'P/F = PaO₂ ÷ FiO₂ 小數 = 80 ÷ 0.40 = 200。工具的 FiO₂ 欄位輸入百分比（40），不是 0.40。',r:['ERSATS'],check:{data:{...base,age:60,cause:'pneumonia',fio2:40,precise:'yes',abgMatch:'yes',o2:80,spo2:92,rr:28,sbp:120,ph:7.45,co2:33},pf:200}},
 {lv:'基礎',q:'新發低血氧性呼吸衰竭，與一般氧療相比，ATS 2026 的建議強度是？',o:['三種都是強烈建議','NIV 與 CPAP 強烈，HFNC 有條件','三種都不做建議','HFNC 強烈，NIV 與 CPAP 有條件'],a:3,x:'HFNC 強烈建議（中等確定性）；面罩或頭盔的 NIV、CPAP 為有條件建議（低確定性）。',r:['ATS']},
 {lv:'基礎',q:'急性心因性肺水腫合併呼吸衰竭（無休克或急性冠心症），ERS/ATS 建議？',o:['只用 CPAP，NIV 會增加心肌梗塞','CPAP 或雙水平 NIV 皆可','只用雙水平 NIV','證據不足，不做建議'],a:1,x:'兩者皆為強烈建議（中等確定性），現有證據不足以選邊。',r:['ERSATS']},
 {lv:'基礎',q:'COPD 惡化：pH 7.38、PaCO₂ 54、HCO₃⁻ 31、RR 22、作功平穩、SpO₂ 90%。最合適的是？',o:['控氧 88–92%，複查血氣','立即上 NIV 預防酸中毒','停止給氧讓 PaCO₂ 下降','加氧到 SpO₂ 94–98%'],a:0,x:'高碳酸但未酸血症，ERS/ATS 建議不用 NIV。突然停氧有反彈性低血氧的風險（BTS）。',r:['ERSATS','BTS'],check:{data:{...base,age:68,cause:'copd',risk:'yes',work:'mild',device:'nc',spo2:90,rr:22,sbp:134,ph:7.38,co2:54,hco3:31},code:'oxygen'}},
